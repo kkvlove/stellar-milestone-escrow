@@ -7,6 +7,22 @@ client after the deadline. Built for real cross-border construction
 payments (progress payments without trusting an intermediary), by a civil
 engineer who has run milestone-based site payments for six years.
 
+**Demo video:** [demo-video.mp4](demo-video.mp4) (54s, full testnet run)
+
+**Who it's for:** cross-border construction progress payments — a client
+funds milestones up front, the engineer proves each stage with a hash,
+payment releases on approval, disputes freeze instead of vanishing, and
+unreleased money refunds automatically after the deadline. No trusted
+intermediary holding the cash.
+
+```
+Funded --submit_proof--> ProofSubmitted --approve--> Released
+   |                           |
+   |                           +--dispute--> Disputed --deadline--> Refunded
+   +--deadline--> Refunded
+```
+
+
 ## Live on Stellar testnet (deployed 2026-12-16)
 
 - **Contract ID:** `CANOG4OTL6P2NWNJ4BMPBDSWCI5DC5WFVQWPAKAUFUJ3YKXIYY5UZ4EU`

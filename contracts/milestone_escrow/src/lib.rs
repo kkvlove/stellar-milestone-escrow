@@ -3,9 +3,8 @@
 //! milestones. Engineer submits a proof hash per milestone; client approves
 //! to release that milestone's amount, or disputes to freeze it. Unreleased
 //! funds can be refunded by the client after the deadline.
-//! NOTE: written against soroban-sdk 22 API; compiled locally 2026-12-15
-//! (cargo check/build --release --offline, wasm32v1-none, 20,453 B) but
-//! NOT deployed - testnet deployment waits on wallet authorization.
+//! Deployed on Stellar testnet 2026-12-16:
+//! CANOG4OTL6P2NWNJ4BMPBDSWCI5DC5WFVQWPAKAUFUJ3YKXIYY5UZ4EU
 //! Known design limits: a disputed milestone has no resolution path other
 //! than client refund after the deadline; proof submission and approval
 //! remain possible after the deadline (approve races refund_expired).
