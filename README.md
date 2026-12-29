@@ -22,6 +22,16 @@ Funded --submit_proof--> ProofSubmitted --approve--> Released
    +--deadline--> Refunded
 ```
 
+**Innovation — how this differs from a generic escrow:**
+1. **Proof hash bound to a construction milestone:** release is gated on the
+   engineer submitting a proof hash for that specific stage, mirroring how
+   site progress is certified before a progress payment is approved.
+2. **Dispute freezes, not releases:** a disputed milestone cannot be approved
+   or paid out; the money stays locked in the contract instead of moving on
+   one party's say-so.
+3. **Deadline refund built in:** any milestone not released by the deadline
+   refunds to the client automatically via `refund_expired`, so funds are
+   never stranded waiting for a trusted intermediary to act.
 
 ## Live on Stellar testnet (deployed 2026-12-16)
 
@@ -73,3 +83,35 @@ cargo build --release --target wasm32v1-none
   the client after the deadline.
 - After the deadline, approve and refund_expired race; first caller wins.
 - Testnet only; not audited; do not use with real funds.
+
+## Market — who pays for this and why Stellar
+
+Cross-border construction progress payments are where milestone escrow
+hurts most: a client in one country funds a contractor in another, work
+is certified stage by stage on site, and today the money sits with an
+intermediary (bank escrow, platform, or the client's own account) while
+both sides argue about whether a stage is done. The contractor carries
+the cash-flow risk; the client carries the non-delivery risk.
+
+This contract maps that workflow one-to-one: fund all milestones up
+front (client proves the money exists), proof hash per stage (the
+certified progress record), approve to release, dispute to freeze
+instead of vanish, deadline refund so funds are never trapped.
+Stellar fits because settlement is seconds and fees are fractions of a
+cent, so a 400 XLM stage payment is economical where a wire transfer
+with intermediary escrow is not. First users are small cross-border
+contractors and the clients who hire them — exactly the segment banks
+serve worst. Revenue path if productized: a small per-release fee or a
+hosted dashboard for multi-project clients; the contract itself stays
+open source.
+
+## Tests
+
+Contract unit tests (approve releases, dispute blocks approve, refund
+after deadline, early refund rejected):
+
+```
+cd contracts/milestone_escrow && cargo test
+```
+
+Offline state-machine mirror with guard checks: `python3 demo/simulate.py`.

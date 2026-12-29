@@ -14,3 +14,6 @@ opt-level = "z"
 overflow-checks = true
 debug = 0
 strip = "symbols"
+
+[dev-dependencies]
+soroban-sdk = { version = "22.0.0", features = ["testutils"] }

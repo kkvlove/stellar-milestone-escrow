@@ -125,3 +125,65 @@ impl MilestoneEscrow {
          env.storage().instance().get(&DataKey::Token).unwrap())
     }
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::testutils::{Address as _, Ledger};
+    use soroban_sdk::token::{StellarAssetClient, TokenClient};
+
+    fn setup() -> (Env, Address, Address, Address, Address) {
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_timestamp(1_000);
+        let client = Address::generate(&env);
+        let engineer = Address::generate(&env);
+        let admin = Address::generate(&env);
+        let token = env.register_stellar_asset_contract_v2(admin).address();
+        StellarAssetClient::new(&env, &token).mint(&client, &1_000);
+        let contract = env.register(MilestoneEscrow, ());
+        let amounts = Vec::from_array(&env, [400i128, 350, 250]);
+        MilestoneEscrowClient::new(&env, &contract)
+            .init(&client, &engineer, &token, &amounts, &2_000u64);
+        (env, contract, client, engineer, token)
+    }
+
+    #[test]
+    fn approve_releases_milestone() {
+        let (env, contract, _client, engineer, token) = setup();
+        let c = MilestoneEscrowClient::new(&env, &contract);
+        c.submit_proof(&0, &BytesN::from_array(&env, &[7u8; 32]));
+        c.approve(&0);
+        assert_eq!(TokenClient::new(&env, &token).balance(&engineer), 400);
+        assert!(c.milestones().get(0).unwrap().status == Status::Released);
+    }
+
+    #[test]
+    #[should_panic(expected = "no proof to approve")]
+    fn dispute_blocks_approve() {
+        let (env, contract, _client, _engineer, _token) = setup();
+        let c = MilestoneEscrowClient::new(&env, &contract);
+        c.submit_proof(&1, &BytesN::from_array(&env, &[9u8; 32]));
+        c.dispute(&1);
+        c.approve(&1);
+    }
+
+    #[test]
+    fn refund_after_deadline_returns_unreleased() {
+        let (env, contract, client, _engineer, token) = setup();
+        let c = MilestoneEscrowClient::new(&env, &contract);
+        c.submit_proof(&0, &BytesN::from_array(&env, &[7u8; 32]));
+        c.approve(&0);
+        env.ledger().set_timestamp(2_001);
+        c.refund_expired();
+        assert_eq!(TokenClient::new(&env, &token).balance(&client), 600);
+        assert_eq!(TokenClient::new(&env, &token).balance(&contract), 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "deadline not reached")]
+    fn early_refund_rejected() {
+        let (env, contract, _client, _engineer, _token) = setup();
+        MilestoneEscrowClient::new(&env, &contract).refund_expired();
+    }
+}
